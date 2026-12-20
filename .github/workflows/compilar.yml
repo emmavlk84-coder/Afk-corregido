@@ -1,0 +1,45 @@
+name: Compilar MineVeltAFK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "MineVeltAFK-Paper-26.3.zip"
+      - ".github/workflows/compilar.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Extraer ZIP
+        run: |
+          mkdir proyecto
+          unzip -q MineVeltAFK-Paper-26.3.zip -d proyecto
+          POM=$(find proyecto -name pom.xml -print -quit)
+          if [ -z "$POM" ]; then
+            echo "No se encontró pom.xml dentro del ZIP"
+            exit 1
+          fi
+          echo "POM=$POM" >> "$GITHUB_ENV"
+
+      - name: Compilar
+        run: mvn -B -f "$POM" clean package
+
+      - name: Guardar JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: MineVeltAFK-JAR
+          path: proyecto/**/target/*.jar
+          if-no-files-found: error
